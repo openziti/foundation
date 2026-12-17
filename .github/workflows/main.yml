@@ -28,6 +28,17 @@ jobs:
       - name: Build and Test
         run: go test ./...
 
+      # This step tests the tlz probe. The probe starts one in-memory TLS handshake and records the curves and
+      # cipher suites the running Go build offers. Config.Validate rejects any name the probe did not record.
+      # A build in FIPS 140 mode offers fewer names than a standard build. The tlz tests that check the probe
+      # against those names run only under GODEBUG=fips140=on. This step is the run that sets it.
+      # The probe is useful where different cryptographic modules may be in use, because each module offers
+      # its own set of names.
+      - name: Test in FIPS 140 Mode
+        env:
+          GODEBUG: fips140=on
+        run: go test -count=1 ./...
+
       - name: Release
         env:
           gh_ci_key: ${{ secrets.GH_CI_KEY }}

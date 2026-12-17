@@ -19,6 +19,7 @@ package tlz
 import (
 	"crypto/tls"
 	"golang.org/x/sys/cpu"
+	"slices"
 	"sync"
 )
 
@@ -48,18 +49,30 @@ var additionalCipherSuites = []uint16{
 	//tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256,
 }
 
+// GetMinTlsVersion returns the process-wide minimum TLS version, TLS 1.2 unless SetConfig set one.
 func GetMinTlsVersion() uint16 {
+	if cfg := config.Load(); cfg != nil && cfg.MinVersion != 0 {
+		return cfg.MinVersion
+	}
 	return tls.VersionTLS12
 }
 
+// GetMaxTlsVersion returns the process-wide maximum TLS version, TLS 1.3 unless SetConfig set one.
 func GetMaxTlsVersion() uint16 {
+	if cfg := config.Load(); cfg != nil && cfg.MaxVersion != 0 {
+		return cfg.MaxVersion
+	}
 	return tls.VersionTLS13
 }
 
-// Note: This will only affect TLS1.2 and lower, TLS1.3 has a separate smaller cipher set managed by Go.
+// GetCipherSuites returns the process-wide TLS 1.2 cipher suites, the built-in list unless SetConfig set
+// one. TLS 1.3 has a separate cipher suite set managed by Go.
 func GetCipherSuites() []uint16 {
+	if cfg := config.Load(); cfg != nil && len(cfg.CipherSuites) != 0 {
+		return slices.Clone(cfg.CipherSuites)
+	}
 	once.Do(setDefaultCipherSuites)
-	return defaultCipherSuites
+	return slices.Clone(defaultCipherSuites)
 }
 
 func setDefaultCipherSuites() {
